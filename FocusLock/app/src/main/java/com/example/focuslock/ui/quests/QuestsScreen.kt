@@ -93,16 +93,7 @@ fun QuestsScreen(
                     )
                 }
 
-                // Bandeau de contournement Debug (uniquement si BuildConfig.DEBUG && EditGuard a bloqué)
-                val debugBypass = uiState.pendingDebugBypass
-                if (BuildConfig.DEBUG && debugBypass != null) {
-                    item {
-                        DebugBypassBanner(
-                            action = debugBypass,
-                            onDismiss = { viewModel.dismissDebugBypassPrompt() }
-                        )
-                    }
-                }
+
 
                 // Sélecteur segmenté : Quêtes (P1-P3) vs Routines Hors-Écran (3.14)
                 item {
@@ -1444,49 +1435,7 @@ private fun EmptyQuestsCard(filter: QuestFilter) {
     }
 }
 
-@Composable
-private fun DebugBypassBanner(
-    action: PendingDebugBypassAction,
-    onDismiss: () -> Unit
-) {
-    val colors = FocusTheme.colors
-    val typo = FocusTheme.typography
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(colors.softCoral.copy(alpha = 0.16f))
-            .border(1.dp, colors.softCoral, RoundedCornerShape(14.dp))
-            .padding(12.dp)
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                text = "🛠 BUILD DEBUG UNIQUEMENT — GARDE-FOU EDITGUARD DÉCLENCHÉ",
-                style = typo.monoTag,
-                color = colors.softCoral
-            )
-            Text(
-                text = action.description,
-                style = typo.bodySecondary,
-                color = colors.ink
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    text = "Forcer (Debug)",
-                    style = typo.monoMetric,
-                    color = colors.mintClarityStart,
-                    modifier = Modifier.clickable { action.onConfirmBypass() }
-                )
-                Text(
-                    text = "Conserver le refus",
-                    style = typo.monoMetric,
-                    color = colors.mutedInk,
-                    modifier = Modifier.clickable { onDismiss() }
-                )
-            }
-        }
-    }
-}
+
 
 private fun formatDueInstant(dueAt: Instant, zoneId: ZoneId): String {
     val zoned = dueAt.atZone(zoneId)

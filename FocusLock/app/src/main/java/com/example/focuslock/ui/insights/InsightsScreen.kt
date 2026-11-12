@@ -479,19 +479,6 @@ fun InsightsScreen(
                     }
                 }
 
-                // 4.21 : Générateur de 30 jours de test (uniquement en BuildConfig.DEBUG)
-                if (BuildConfig.DEBUG) {
-                    item {
-                        ElevatedCard {
-                            Text("OUTIL DEBUG (ABSENT EN RELEASE)", style = typo.monoTag, color = colors.electricAzureStart)
-                            Spacer(modifier = Modifier.height(8.dp))
-                            MintPillButton(
-                                text = "Générer 30 jours d'historique de test (4.21)",
-                                onClick = { viewModel.seedThirtyDaysDebugData() }
-                            )
-                        }
-                    }
-                }
             }
         }
     }

@@ -115,43 +115,7 @@ fun RulesScreen(
                     }
                 }
 
-                // Bandeau Debug Bypass EditGuard (uniquement en BuildConfig.DEBUG)
-                val bypass = uiState.pendingDebugBypass
-                if (BuildConfig.DEBUG && bypass != null) {
-                    item {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(colors.softCoral.copy(alpha = 0.16f))
-                                .border(1.dp, colors.softCoral, RoundedCornerShape(14.dp))
-                                .padding(12.dp)
-                        ) {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(
-                                    text = "🛠 BUILD DEBUG — EDITGUARD DÉCLENCHÉ",
-                                    style = typo.monoTag,
-                                    color = colors.softCoral
-                                )
-                                Text(bypass.description, style = typo.bodySecondary, color = colors.ink)
-                                Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                                    Text(
-                                        text = "Forcer (Debug)",
-                                        style = typo.monoMetric,
-                                        color = colors.mintClarityStart,
-                                        modifier = Modifier.clickable { bypass.onConfirmBypass() }
-                                    )
-                                    Text(
-                                        text = "Annuler",
-                                        style = typo.monoMetric,
-                                        color = colors.mutedInk,
-                                        modifier = Modifier.clickable { viewModel.dismissDebugBypass() }
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
+
 
                 item {
                     MintPillButton(
