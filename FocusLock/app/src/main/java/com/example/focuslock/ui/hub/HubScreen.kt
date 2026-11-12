@@ -99,7 +99,7 @@ fun HubScreen(
                                 Text("☰", color = colors.ink, style = typo.bodyPrimary)
                             }
                             Column {
-                                Text(uiState.greeting, style = typo.cardTitleSerif, color = colors.ink)
+                                Text("Bradley", style = typo.cardTitleSerif, color = colors.ink)
                                 Text(uiState.dateLabel, style = typo.bodySecondary, color = colors.mutedInk)
                             }
                         }
@@ -112,7 +112,7 @@ fun HubScreen(
                                 .padding(horizontal = 12.dp, vertical = 6.dp)
                         ) {
                             Text(
-                                text = "🔥 ${uiState.streakDays} JOURS",
+                                text = "🔥 ${uiState.streakDays}",
                                 style = typo.monoMetric,
                                 color = colors.mintClarityStart
                             )
@@ -569,7 +569,8 @@ private fun StartFocusModalSheet(
                             Text(
                                 text = itemMode.label,
                                 style = typo.bodySecondary,
-                                color = if (active) colors.electricAzureStart else colors.mutedInk
+                                color = if (active) colors.electricAzureStart else colors.mutedInk,
+                                textAlign = TextAlign.Center
                             )
                         }
                     }

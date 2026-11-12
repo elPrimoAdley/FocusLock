@@ -11,7 +11,7 @@ android {
 
     defaultConfig {
         applicationId = "com.example.focuslock"
-        minSdk = 31 // Temporairement baissé de 34 à 31 pour test S10
+        minSdk = 34
         targetSdk = 36
         versionCode = 1
         versionName = "0.2.0-phase2"

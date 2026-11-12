@@ -127,13 +127,18 @@ fun FocusAppScaffold() {
                         }
                     }
 
-                    // Pied du Drawer : 6e section Profil/Sécurité
+                    // Pied du Drawer : 6e section Profil/Sécurité + Galerie Design System
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         HorizontalDivider(color = colors.steelLine)
                         DrawerMenuItem(
                             destination = Destination.ProfileSecurity,
                             isSelected = currentRoute == Destination.ProfileSecurity.route,
                             onClick = { navigateSingleTop(Destination.ProfileSecurity) }
+                        )
+                        DrawerMenuItem(
+                            destination = Destination.GalleryDebug,
+                            isSelected = currentRoute == Destination.GalleryDebug.route,
+                            onClick = { navigateSingleTop(Destination.GalleryDebug) }
                         )
                     }
                 }

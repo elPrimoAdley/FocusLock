@@ -31,6 +31,7 @@ fun AppSelectorCard(
     selectedPackages: Set<String>,
     appsLoader: InstalledAppsLoader,
     onTogglePackage: (String) -> Unit,
+    onSelectAllPackages: ((Set<String>) -> Unit)? = null,
     onCycleCategory: ((String, AppCategory) -> Unit)? = null
 ) {
     val colors = FocusTheme.colors
@@ -53,6 +54,11 @@ fun AppSelectorCard(
         )
     }
 
+    val filteredPkgs = remember(filteredApps) { filteredApps.map { it.packageName }.toSet() }
+    val areAllFilteredSelected = remember(filteredPkgs, selectedPackages) {
+        filteredPkgs.isNotEmpty() && filteredPkgs.all { it in selectedPackages }
+    }
+
     ElevatedCard {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -60,11 +66,41 @@ fun AppSelectorCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text("APPLICATIONS CIBLES", style = typo.monoTag, color = colors.mutedInk)
-            Text(
-                text = "${selectedPackages.size} sélectionnée(s)",
-                style = typo.monoMetric,
-                color = colors.mintClarityStart
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = if (areAllFilteredSelected) "Tout décocher" else "Tout sélectionner",
+                    style = typo.monoTag,
+                    color = colors.electricAzureStart,
+                    modifier = Modifier.clickable {
+                        val targetSet = if (areAllFilteredSelected) {
+                            selectedPackages - filteredPkgs
+                        } else {
+                            selectedPackages + filteredPkgs
+                        }
+                        if (onSelectAllPackages != null) {
+                            onSelectAllPackages(targetSet)
+                        } else {
+                            if (areAllFilteredSelected) {
+                                filteredPkgs.forEach { pkg ->
+                                    if (pkg in selectedPackages) onTogglePackage(pkg)
+                                }
+                            } else {
+                                filteredPkgs.forEach { pkg ->
+                                    if (pkg !in selectedPackages) onTogglePackage(pkg)
+                                }
+                            }
+                        }
+                    }
+                )
+                Text(
+                    text = "${selectedPackages.size} sélectionnée(s)",
+                    style = typo.monoMetric,
+                    color = colors.mintClarityStart
+                )
+            }
         }
 
         Spacer(modifier = Modifier.height(10.dp))
