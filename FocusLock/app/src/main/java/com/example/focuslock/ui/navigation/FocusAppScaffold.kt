@@ -22,7 +22,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.focuslock.domain.store.GamificationState
 import com.example.focuslock.engine.LevelCalculator
-import com.example.focuslock.ui.components.ComponentGalleryScreen
+
 import com.example.focuslock.ui.components.ElevatedCard
 import com.example.focuslock.ui.hub.HubScreen
 import com.example.focuslock.ui.hub.HubViewModel
@@ -127,18 +127,13 @@ fun FocusAppScaffold() {
                         }
                     }
 
-                    // Pied du Drawer : 6e section Profil/Sécurité + Galerie Design System
+                    // Pied du Drawer : 6e section Profil/Sécurité
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         HorizontalDivider(color = colors.steelLine)
                         DrawerMenuItem(
                             destination = Destination.ProfileSecurity,
                             isSelected = currentRoute == Destination.ProfileSecurity.route,
                             onClick = { navigateSingleTop(Destination.ProfileSecurity) }
-                        )
-                        DrawerMenuItem(
-                            destination = Destination.GalleryDebug,
-                            isSelected = currentRoute == Destination.GalleryDebug.route,
-                            onClick = { navigateSingleTop(Destination.GalleryDebug) }
                         )
                     }
                 }
@@ -275,17 +270,6 @@ private fun FocusNavHost(
                 viewModel = profileVm,
                 onOpenDrawer = onOpenDrawer
             )
-        }
-        composable(Destination.GalleryDebug.route) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(FocusTheme.colors.nightAbyss)
-                    .systemBarsPadding()
-            ) {
-                TopSectionBar(title = Destination.GalleryDebug.title, onOpenDrawer = onOpenDrawer)
-                ComponentGalleryScreen()
-            }
         }
     }
 }

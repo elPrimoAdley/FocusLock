@@ -17,12 +17,7 @@ sealed class Destination(
         "Mode strict, PIN & Batterie Samsung",
         "🔒"
     )
-    data object GalleryDebug : Destination(
-        "gallery_debug",
-        "Galerie Design System",
-        "Validation Phase 1.2 à 1.4",
-        "🎨"
-    )
+
 
     companion object {
         val mainDrawerDestinations get() = listOf(Hub, Quests, Rules, Vault, Insights)
