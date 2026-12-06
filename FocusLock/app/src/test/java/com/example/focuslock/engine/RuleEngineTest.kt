@@ -122,7 +122,7 @@ class RuleEngineTest {
         val clockOneSecBefore = fixedClock("2026-11-09T10:14:59")
         assertEquals(
             BlockDecision.Allow,
-            RuleEngine.evaluate(clockOneSecBefore, instagram, sessions = listOf(session), securityState = securityState)
+            RuleEngine.evaluate(clockOneSecBefore, instagram, sessions = listOf(session), securityState = securityState.copy(distractingPackages = setOf(instagram)))
         )
 
         // À la seconde pile d'expiration (10:15:00) -> ne passe plus (Block)
@@ -131,7 +131,7 @@ class RuleEngineTest {
             clockExactExpiration,
             instagram,
             sessions = listOf(session),
-            securityState = securityState
+            securityState = securityState.copy(distractingPackages = setOf(instagram))
         )
         assertEquals(
             BlockDecision.Block(BlockReason.ACTIVE_FOCUS_SESSION, "s1", "Étude"),
@@ -156,16 +156,24 @@ class RuleEngineTest {
             status = SessionStatus.RUNNING
         )
 
-        // Package hors liste blanche -> Block(ACTIVE_FOCUS_SESSION)
+        // Package hors liste blanche ET ciblé comme distraction -> Block(ACTIVE_FOCUS_SESSION)
         assertEquals(
             BlockDecision.Block(BlockReason.ACTIVE_FOCUS_SESSION, "focus-1", "Espagnol — Tablette"),
-            RuleEngine.evaluate(clock, instagram, sessions = listOf(session))
+            RuleEngine.evaluate(
+                clock, instagram,
+                sessions = listOf(session),
+                securityState = SecurityState(distractingPackages = setOf(instagram))
+            )
         )
 
         // Package en liste blanche de session -> Allow
         assertEquals(
             BlockDecision.Allow,
-            RuleEngine.evaluate(clock, spotify, sessions = listOf(session))
+            RuleEngine.evaluate(
+                clock, spotify,
+                sessions = listOf(session),
+                securityState = SecurityState(distractingPackages = setOf(spotify))
+            )
         )
     }
 
@@ -196,7 +204,11 @@ class RuleEngineTest {
         // Session RUNNING toujours active après minuit (00:10)
         assertEquals(
             BlockDecision.Block(BlockReason.ACTIVE_FOCUS_SESSION, "night-session", "Travail Profond"),
-            RuleEngine.evaluate(clockDuring, instagram, sessions = listOf(runningSession))
+            RuleEngine.evaluate(
+                clockDuring, instagram,
+                sessions = listOf(runningSession),
+                securityState = SecurityState(distractingPackages = setOf(instagram))
+            )
         )
 
         // À plannedEndAt pile (00:30:00) -> Allow
@@ -219,7 +231,11 @@ class RuleEngineTest {
             status = SessionStatus.RUNNING
         )
 
-        val decision = RuleEngine.evaluate(clock, instagram, sessions = listOf(debtSession))
+        val decision = RuleEngine.evaluate(
+            clock, instagram,
+            sessions = listOf(debtSession),
+            securityState = SecurityState(distractingPackages = setOf(instagram))
+        )
         assertEquals(
             BlockDecision.Block(BlockReason.FOCUS_DEBT_PENALTY, "debt-1", "Dette P1 : 30 min de blocage strict"),
             decision
@@ -667,7 +683,8 @@ class RuleEngineTest {
         assertEquals(
             BlockDecision.Block(BlockReason.ACTIVE_FOCUS_SESSION, "lvl-3-focus", "Lvl 3 Focus"),
             RuleEngine.evaluate(
-                clock, instagram, allRules, emptyList(), listOf(debtSession, focusSession), usageOverQuota
+                clock, instagram, allRules, emptyList(), listOf(debtSession, focusSession), usageOverQuota,
+                SecurityState(distractingPackages = setOf(instagram))
             )
         )
 
@@ -675,7 +692,8 @@ class RuleEngineTest {
         assertEquals(
             BlockDecision.Block(BlockReason.FOCUS_DEBT_PENALTY, "lvl-4-debt", "Lvl 4 Debt"),
             RuleEngine.evaluate(
-                clock, instagram, allRules, emptyList(), listOf(debtSession), usageOverQuota
+                clock, instagram, allRules, emptyList(), listOf(debtSession), usageOverQuota,
+                SecurityState(distractingPackages = setOf(instagram))
             )
         )
 

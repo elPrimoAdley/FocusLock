@@ -14,21 +14,27 @@ import com.example.focuslock.domain.ViewingWindow
 import com.example.focuslock.domain.repository.FocusSessionRepository
 import com.example.focuslock.domain.repository.QuestTaskRepository
 import com.example.focuslock.domain.repository.RuleRepository
+import com.example.focuslock.domain.repository.AppMetadataRepository
+import com.example.focuslock.domain.AppCategory
 import com.example.focuslock.domain.store.GamificationState
 import com.example.focuslock.domain.store.GamificationStore
 import com.example.focuslock.engine.GamificationCoordinator
 import com.example.focuslock.engine.RuleEngine
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.time.Clock
 import java.time.Instant
+
+import com.example.focuslock.domain.AppMetadata
 
 data class EvaluationSnapshot(
     val decision: BlockDecision,
     val rules: List<BlockRule>,
     val tasks: List<QuestTask>,
     val sessions: List<FocusSession>,
-    val gamification: GamificationState
+    val gamification: GamificationState,
+    val appMetadata: List<AppMetadata>
 )
 
 class AccessDecisionEvaluator(
@@ -39,7 +45,8 @@ class AccessDecisionEvaluator(
     private val questTaskRepository: QuestTaskRepository,
     private val focusSessionRepository: FocusSessionRepository,
     private val gamificationStore: GamificationStore,
-    private val gamificationCoordinator: GamificationCoordinator
+    private val gamificationCoordinator: GamificationCoordinator,
+    private val appMetadataRepository: AppMetadataRepository
 ) {
     companion object {
         // Autorisation temporaire de 60 s quand l'utilisateur clique sur un raccourci de l'écran Santé
@@ -69,6 +76,7 @@ class AccessDecisionEvaluator(
         tasks: List<QuestTask>,
         sessions: List<FocusSession>,
         gamification: GamificationState,
+        appMetadata: List<AppMetadata>,
         ignoreViewingWindow: Boolean = false
     ): BlockDecision {
         val now = clock.instant()
@@ -79,18 +87,20 @@ class AccessDecisionEvaluator(
             Instant.ofEpochMilli(it)
         }
 
-        // 5.7 : Protection anti-arrêt forcé / anti-désinstallation sur com.android.settings
+        // 5.7 : Protection anti-arrêt forcé / anti-désinstallation chirurgicale sur com.android.settings
         if (!callInProgress &&
             foregroundPackage == "com.android.settings" &&
             gamification.blockUninstallAndSettings &&
             nowMillis > settingsPassUntilMillis &&
             (emergencyUnlockUntil == null || !now.isBefore(emergencyUnlockUntil))
         ) {
-            val isSensitiveSettingsScreen = foregroundClassName == null ||
+            val isSensitiveSettingsScreen = foregroundClassName != null && (
                 foregroundClassName.contains("InstalledAppDetails", ignoreCase = true) ||
                 foregroundClassName.contains("Accessibility", ignoreCase = true) ||
                 foregroundClassName.contains("DeviceAdmin", ignoreCase = true) ||
-                foregroundClassName.contains("SpaActivity", ignoreCase = true)
+                foregroundClassName.contains("SpaActivity", ignoreCase = true) ||
+                foregroundClassName.contains("FocusLock", ignoreCase = true)
+            )
 
             val hasActiveLock = sessions.any { now.isBefore(it.plannedEndAt) } ||
                 rules.any { it.isEnabled && it.isStrictLocked }
@@ -99,7 +109,7 @@ class AccessDecisionEvaluator(
                 return BlockDecision.Block(
                     reason = BlockReason.ACTIVE_FOCUS_SESSION,
                     ruleId = null,
-                    message = "Protection Anti-Sabotage : Réglages système verrouillés pendant une session stricte"
+                    message = "Protection Anti-Sabotage : Paramètres FocusLock verrouillés pendant une session stricte"
                 )
             }
         }
@@ -115,6 +125,13 @@ class AccessDecisionEvaluator(
             0
         }
 
+        val alwaysWhitelisted = appMetadata.filter { it.isAlwaysWhitelisted }.map { it.packageName }.toSet()
+        val distractingApps = appMetadata.filter { it.category == AppCategory.DISTRACTING }.map { it.packageName }.toSet()
+        val allRuleTargets = rules.flatMap { it.targetPackages }.toSet()
+        val unifiedDistractions = distractingApps + allRuleTargets
+
+        val hardwarePlusAlwaysWhitelisted = SecurityState.DEFAULT_HARDWARE_WHITELIST + alwaysWhitelisted
+
         val viewingWindow = if (!ignoreViewingWindow &&
             gamification.viewingWindowPackage != null &&
             gamification.viewingWindowExpiresAtTimestamp != null
@@ -128,6 +145,8 @@ class AccessDecisionEvaluator(
         }
 
         val securityState = SecurityState(
+            hardwareWhitelistedPackages = hardwarePlusAlwaysWhitelisted,
+            distractingPackages = unifiedDistractions,
             isCallInProgress = callInProgress,
             emergencyUnlockUntil = emergencyUnlockUntil,
             quotaMalusReductionPercent = activeQuotaMalus,
@@ -165,6 +184,7 @@ class AccessDecisionEvaluator(
         val tasks = questTaskRepository.getAllTasks()
         val sessions = focusSessionRepository.getRunningSessions()
         val gamification = gamificationStore.getSnapshot()
+        val appMetadata = appMetadataRepository.observeAllMetadata().first()
 
         val decision = evaluateFromMemory(
             foregroundPackage = targetPackage,
@@ -172,6 +192,7 @@ class AccessDecisionEvaluator(
             tasks = tasks,
             sessions = sessions,
             gamification = gamification,
+            appMetadata = appMetadata,
             ignoreViewingWindow = ignoreViewingWindow
         )
 
@@ -180,7 +201,8 @@ class AccessDecisionEvaluator(
             rules = rules,
             tasks = tasks,
             sessions = sessions,
-            gamification = gamification
+            gamification = gamification,
+            appMetadata = appMetadata
         )
     }
 }

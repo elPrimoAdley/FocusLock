@@ -100,7 +100,8 @@ class AppContainer(val appContext: Context) {
             questTaskRepository = questTaskRepository,
             focusSessionRepository = focusSessionRepository,
             gamificationStore = gamificationStore,
-            gamificationCoordinator = gamificationCoordinator
+            gamificationCoordinator = gamificationCoordinator,
+            appMetadataRepository = appMetadataRepository
         )
     }
 

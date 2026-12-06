@@ -52,10 +52,10 @@ object RuleEngine {
                 now.isBefore(session.plannedEndAt)
         }
         if (activeFocusSession != null) {
-            return if (foregroundPackage in activeFocusSession.whitelistedPackages) {
-                BlockDecision.Allow
-            } else {
-                BlockDecision.Block(
+            // Logique de Liste Noire (par défaut) pour les distractions et cibles des règles existantes
+            val isTargetedDistraction = foregroundPackage in securityState.distractingPackages
+            if (isTargetedDistraction && foregroundPackage !in activeFocusSession.whitelistedPackages) {
+                return BlockDecision.Block(
                     reason = BlockReason.ACTIVE_FOCUS_SESSION,
                     ruleId = activeFocusSession.id,
                     message = activeFocusSession.label
@@ -71,7 +71,8 @@ object RuleEngine {
                 now.isBefore(session.plannedEndAt)
         }
         if (activeDebtSession != null) {
-            if (foregroundPackage !in activeDebtSession.whitelistedPackages) {
+            val isTargetedDistraction = foregroundPackage in securityState.distractingPackages
+            if (isTargetedDistraction && foregroundPackage !in activeDebtSession.whitelistedPackages) {
                 return BlockDecision.Block(
                     reason = BlockReason.FOCUS_DEBT_PENALTY,
                     ruleId = activeDebtSession.id,

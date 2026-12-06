@@ -67,6 +67,7 @@ class FocusAccessibilityService : AccessibilityService() {
                 blockAuditRepository = container.blockAuditRepository,
                 gamificationStore = container.gamificationStore,
                 gamificationCoordinator = container.gamificationCoordinator,
+                appMetadataRepository = container.appMetadataRepository,
                 onBlockTriggered = {
                     performGlobalAction(GLOBAL_ACTION_HOME)
                     mainHandler.post { showOverlayIfNeeded() }
@@ -111,8 +112,9 @@ class FocusAccessibilityService : AccessibilityService() {
             val pkgName = event.packageName?.toString() ?: return
             if (shouldIgnorePackage(pkgName)) return
 
-            Log.d(TAG, "Package détecté : $pkgName")
-            container.foregroundAppDetector.emitForegroundPackage(pkgName)
+            val className = event.className?.toString()
+            Log.d(TAG, "Package détecté : $pkgName | Classe : $className")
+            container.foregroundAppDetector.emitForegroundPackage(pkgName, className)
         } catch (t: Throwable) {
             Log.e(TAG, "Erreur dans onAccessibilityEvent", t)
         }

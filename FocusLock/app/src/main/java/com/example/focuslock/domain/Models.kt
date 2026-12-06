@@ -194,6 +194,7 @@ data class ViewingWindow(
 
 data class SecurityState(
     val hardwareWhitelistedPackages: Set<String> = DEFAULT_HARDWARE_WHITELIST,
+    val distractingPackages: Set<String> = emptySet(),
     val isCallInProgress: Boolean = false,
     val emergencyUnlockUntil: Instant? = null,
     val quotaMalusReductionPercent: Int = 0,
@@ -203,15 +204,21 @@ data class SecurityState(
         val DEFAULT_HARDWARE_WHITELIST: Set<String> = setOf(
             "com.example.focuslock",
             "com.android.systemui",
+            "com.android.settings",
             "com.sec.android.app.launcher",
             "com.google.android.apps.nexuslauncher",
             "com.samsung.android.dialer",
             "com.google.android.dialer",
             "com.android.server.telecom",
-            "com.sec.android.app.clockpackage", // Horloge Samsung (2.22)
-            "com.google.android.deskclock",     // Horloge Google (2.22)
+            "com.samsung.android.messaging",
+            "com.google.android.apps.messaging",
+            "com.sec.android.app.clockpackage",
+            "com.google.android.deskclock",
             "com.samsung.android.honeyboard",
-            "com.google.android.inputmethod.latin"
+            "com.google.android.inputmethod.latin",
+            "com.azure.authenticator",
+            "com.google.android.apps.authenticator2",
+            "com.google.android.gm"
         )
     }
 }

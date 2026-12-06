@@ -15,6 +15,7 @@ import com.example.focuslock.domain.repository.BlockAuditRepository
 import com.example.focuslock.domain.repository.FocusSessionRepository
 import com.example.focuslock.domain.repository.QuestTaskRepository
 import com.example.focuslock.domain.repository.RuleRepository
+import com.example.focuslock.domain.repository.AppMetadataRepository
 import com.example.focuslock.domain.store.GamificationState
 import com.example.focuslock.domain.store.GamificationStore
 import com.example.focuslock.engine.GamificationCoordinator
@@ -51,6 +52,7 @@ class BlockEnforcementCoordinator(
     private val blockAuditRepository: BlockAuditRepository,
     private val gamificationStore: GamificationStore,
     private val gamificationCoordinator: GamificationCoordinator,
+    private val appMetadataRepository: AppMetadataRepository,
     private val onBlockTriggered: () -> Unit,
     private val onDismissOverlay: () -> Unit
 ) {
@@ -75,6 +77,10 @@ class BlockEnforcementCoordinator(
     private val gamificationState: StateFlow<GamificationState> = gamificationStore
         .state
         .stateIn(scope, SharingStarted.Eagerly, GamificationState())
+
+    private val appMetadataState = appMetadataRepository
+        .observeAllMetadata()
+        .stateIn(scope, SharingStarted.Eagerly, emptyList())
 
     @Volatile
     private var cachedNextDueAt: Instant? = null
@@ -113,7 +119,7 @@ class BlockEnforcementCoordinator(
                 // Ne ré-évalue automatiquement que si l'overlay affiché n'est PAS une fin de fenêtre de consultation
                 val currentOverlay = _overlayState.value
                 if (currentOverlay != null && currentOverlay.reason != BlockReason.VIEWING_WINDOW_ENDED) {
-                    evaluatePackage(currentOverlay.blockedPackageName, isReevaluation = true)
+                    evaluatePackage(currentOverlay.blockedPackageName, className = null, isReevaluation = true)
                 }
             }
         }
@@ -130,7 +136,7 @@ class BlockEnforcementCoordinator(
                         delay(delayMillis)
                         // Si l'utilisateur est encore sur Instagram à l'expiration (ou si la fenêtre vient d'expirer)
                         if (currentForegroundPackage == targetPkg) {
-                            evaluatePackage(targetPkg, isReevaluation = false)
+                            evaluatePackage(targetPkg, className = null, isReevaluation = false)
                         } else {
                             // Nettoie silencieusement la fenêtre expirée en arrière-plan
                             clearViewingWindowIdempotently()
@@ -142,9 +148,9 @@ class BlockEnforcementCoordinator(
 
         // 3. Écoute des changements d'application au premier plan
         scope.launch {
-            detector.foregroundPackages.collect { pkgName ->
-                currentForegroundPackage = pkgName
-                evaluatePackage(pkgName, isReevaluation = false)
+            detector.foregroundPackages.collect { event ->
+                currentForegroundPackage = event.packageName
+                evaluatePackage(event.packageName, event.className, isReevaluation = false)
             }
         }
     }
@@ -162,7 +168,7 @@ class BlockEnforcementCoordinator(
         _overlayState.value = null
     }
 
-    private suspend fun evaluatePackage(pkgName: String, isReevaluation: Boolean) {
+    private suspend fun evaluatePackage(pkgName: String, className: String? = null, isReevaluation: Boolean) {
         val now = clock.instant()
         val nowMillis = now.toEpochMilli()
 
@@ -190,13 +196,16 @@ class BlockEnforcementCoordinator(
         val rules = rulesState.value
         val tasks = tasksState.value
         val gState = gamificationState.value
+        val appMetadata = appMetadataState.value
 
         val decision = accessDecisionEvaluator.evaluateFromMemory(
             foregroundPackage = pkgName,
+            foregroundClassName = className,
             rules = rules,
             tasks = tasks,
             sessions = sessions,
             gamification = gState,
+            appMetadata = appMetadata,
             ignoreViewingWindow = false
         )
 
