@@ -110,9 +110,9 @@ class FocusAccessibilityService : AccessibilityService() {
             }
 
             val pkgName = event.packageName?.toString() ?: return
-            if (shouldIgnorePackage(pkgName)) return
-
             val className = event.className?.toString()
+            if (shouldIgnorePackage(pkgName, className)) return
+
             Log.d(TAG, "Package détecté : $pkgName | Classe : $className")
             container.foregroundAppDetector.emitForegroundPackage(pkgName, className)
         } catch (t: Throwable) {
@@ -120,9 +120,13 @@ class FocusAccessibilityService : AccessibilityService() {
         }
     }
 
-    private fun shouldIgnorePackage(pkgName: String): Boolean {
+    private fun shouldIgnorePackage(pkgName: String, className: String?): Boolean {
         if (pkgName == packageName) return true
         if (pkgName in STATIC_IGNORED_PACKAGES) return true
+        
+        // Ne pas intercepter les Toasts ou les boîtes de dialogue système (Permissions, 2FA)
+        if (pkgName == "android" && (className == "android.app.AlertDialog" || className == "android.widget.Toast")) return true
+        
         val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
         val imePackages = imm?.enabledInputMethodList?.map { it.packageName } ?: emptyList()
         return pkgName in imePackages

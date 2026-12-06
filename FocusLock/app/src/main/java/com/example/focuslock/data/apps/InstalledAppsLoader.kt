@@ -18,7 +18,8 @@ import kotlinx.coroutines.withContext
 data class SelectableAppInfo(
     val packageName: String,
     val label: String,
-    val category: AppCategory = AppCategory.NEUTRAL
+    val category: AppCategory = AppCategory.NEUTRAL,
+    val isAlwaysWhitelisted: Boolean = false
 )
 
 class InstalledAppsLoader(private val context: Context) {
@@ -37,10 +38,12 @@ class InstalledAppsLoader(private val context: Context) {
     ): List<SelectableAppInfo> = withContext(Dispatchers.IO) {
         val baseList = cachedBaseApps ?: queryLauncherApps().also { cachedBaseApps = it }
         baseList.map { (pkg, label) ->
+            val meta = metadataMap[pkg]
             SelectableAppInfo(
                 packageName = pkg,
                 label = label,
-                category = metadataMap[pkg]?.category ?: AppCategory.NEUTRAL
+                category = meta?.category ?: AppCategory.NEUTRAL,
+                isAlwaysWhitelisted = meta?.isAlwaysWhitelisted ?: false
             )
         }
     }

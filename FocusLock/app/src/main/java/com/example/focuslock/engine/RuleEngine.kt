@@ -44,6 +44,8 @@ object RuleEngine {
             return BlockDecision.Allow
         }
 
+        val isKnownDistraction = foregroundPackage in securityState.distractingPackages
+
         // ==================== NIVEAU 3 : SESSION DE FOCUS / CONTRAT D'APPRENTISSAGE ACTIF ====================
         val activeFocusSession = sessions.firstOrNull { session ->
             session.status == SessionStatus.RUNNING &&
@@ -52,9 +54,8 @@ object RuleEngine {
                 now.isBefore(session.plannedEndAt)
         }
         if (activeFocusSession != null) {
-            // Logique de Liste Noire (par défaut) pour les distractions et cibles des règles existantes
-            val isTargetedDistraction = foregroundPackage in securityState.distractingPackages
-            if (isTargetedDistraction && foregroundPackage !in activeFocusSession.whitelistedPackages) {
+            val isAllowedInSession = foregroundPackage in activeFocusSession.whitelistedPackages
+            if (isKnownDistraction && !isAllowedInSession) {
                 return BlockDecision.Block(
                     reason = BlockReason.ACTIVE_FOCUS_SESSION,
                     ruleId = activeFocusSession.id,
@@ -71,8 +72,8 @@ object RuleEngine {
                 now.isBefore(session.plannedEndAt)
         }
         if (activeDebtSession != null) {
-            val isTargetedDistraction = foregroundPackage in securityState.distractingPackages
-            if (isTargetedDistraction && foregroundPackage !in activeDebtSession.whitelistedPackages) {
+            val isAllowedInDebt = foregroundPackage in activeDebtSession.whitelistedPackages
+            if (isKnownDistraction && !isAllowedInDebt) {
                 return BlockDecision.Block(
                     reason = BlockReason.FOCUS_DEBT_PENALTY,
                     ruleId = activeDebtSession.id,
