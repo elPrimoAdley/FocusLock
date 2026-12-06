@@ -23,8 +23,9 @@ import androidx.lifecycle.lifecycleScope
 import com.example.focuslock.FocusLockApplication
 import com.example.focuslock.domain.SavedPost
 import com.example.focuslock.domain.repository.VaultSaveResult
-import com.example.focuslock.domain.vault.InstagramUrlParser
-import com.example.focuslock.domain.vault.ParsedInstagramShare
+import com.example.focuslock.domain.vault.VaultUrlParser
+import com.example.focuslock.domain.vault.ParsedVaultShare
+import com.example.focuslock.domain.vault.VaultPlatform
 import com.example.focuslock.domain.vault.VaultTags
 import com.example.focuslock.ui.components.ElevatedCard
 import com.example.focuslock.ui.components.FocusModalSheet
@@ -40,7 +41,7 @@ private sealed interface ShareCaptureState {
     data object Loading : ShareCaptureState
     data object InvalidLink : ShareCaptureState
     data class Duplicate(val existingPost: SavedPost) : ShareCaptureState
-    data class Ready(val parsed: ParsedInstagramShare, val availableTags: List<String>) : ShareCaptureState
+    data class Ready(val parsed: ParsedVaultShare, val availableTags: List<String>) : ShareCaptureState
 }
 
 class ShareReceiverActivity : ComponentActivity() {
@@ -60,7 +61,7 @@ class ShareReceiverActivity : ComponentActivity() {
                 var captureState by remember { mutableStateOf<ShareCaptureState>(ShareCaptureState.Loading) }
 
                 LaunchedEffect(sharedText) {
-                    val parsed = InstagramUrlParser.parseSharedText(sharedText)
+                    val parsed = VaultUrlParser.parseSharedText(sharedText)
                     if (parsed == null) {
                         captureState = ShareCaptureState.InvalidLink
                     } else {
@@ -91,13 +92,13 @@ class ShareReceiverActivity : ComponentActivity() {
                         ) {
                             ElevatedCard {
                                 Text(
-                                    text = "LIEN INSTAGRAM INVALIDE",
+                                    text = "LIEN NON RECONNU",
                                     style = FocusTheme.typography.monoTag,
                                     color = FocusTheme.colors.softCoral
                                 )
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Text(
-                                    text = "Seuls les liens https vers un post, un Reel ou une vidéo Instagram (instagram.com/p/..., /reel/..., /tv/...) peuvent être ajoutés au Coffre.",
+                                    text = "Seuls les liens Instagram (post/reel) ou X/Twitter (status) peuvent être ajoutés au Coffre.",
                                     style = FocusTheme.typography.bodySecondary,
                                     color = FocusTheme.colors.ink
                                 )
@@ -108,7 +109,7 @@ class ShareReceiverActivity : ComponentActivity() {
                     is ShareCaptureState.Duplicate -> {
                         FocusModalSheet(
                             title = "Déjà dans le coffre",
-                            saveButtonText = "Retourner à Instagram",
+                            saveButtonText = "Retourner",
                             rightActionSymbol = "✓",
                             onDismissRequest = { finish() },
                             onSaveClick = { finish() }
@@ -180,7 +181,7 @@ class ShareReceiverActivity : ComponentActivity() {
 
 @Composable
 private fun ShareCaptureFormSheet(
-    parsed: ParsedInstagramShare,
+    parsed: ParsedVaultShare,
     initialTags: List<String>,
     onDismiss: () -> Unit,
     onSave: (title: String, tag: String, note: String) -> Unit

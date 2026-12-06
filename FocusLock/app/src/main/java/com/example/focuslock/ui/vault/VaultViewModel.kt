@@ -13,6 +13,8 @@ import com.example.focuslock.domain.store.GamificationStore
 import com.example.focuslock.domain.vault.VaultQuery
 import com.example.focuslock.domain.vault.VaultStatusFilter
 import com.example.focuslock.domain.vault.VaultTags
+import com.example.focuslock.domain.vault.VaultUrlParser
+import com.example.focuslock.domain.vault.VaultPlatform
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -52,7 +54,6 @@ class VaultViewModel(
 ) : ViewModel() {
 
     companion object {
-        const val INSTAGRAM_PACKAGE = "com.instagram.android"
         const val VIEWING_WINDOW_SECONDS = 3 * 60L // 4.8 : Fenêtre stricte de 3 minutes
 
         fun factory(container: AppContainer): ViewModelProvider.Factory =
@@ -78,8 +79,8 @@ class VaultViewModel(
     private val _events = MutableSharedFlow<String>(extraBufferCapacity = 8)
     val events: SharedFlow<String> = _events.asSharedFlow()
 
-    private val _openInstagramUrlEvents = MutableSharedFlow<String>(extraBufferCapacity = 4)
-    val openInstagramUrlEvents: SharedFlow<String> = _openInstagramUrlEvents.asSharedFlow()
+    private val _openUrlEvents = MutableSharedFlow<Pair<String, String>>(extraBufferCapacity = 4)
+    val openUrlEvents: SharedFlow<Pair<String, String>> = _openUrlEvents.asSharedFlow()
 
     val uiState: StateFlow<VaultUiState> = combine(
         savedContentRepository.observeAllSavedPosts(),
@@ -174,9 +175,12 @@ class VaultViewModel(
 
     fun requestOpenPost(post: SavedPost) {
         viewModelScope.launch(Dispatchers.IO) {
-            // 1. Évalue le même moteur que le service d'accessibilité pour com.instagram.android
+            val targetPlatform = VaultUrlParser.detectPlatform(post.sourceUrl) ?: VaultPlatform.INSTAGRAM
+            val targetPkg = targetPlatform.packageName
+
+            // 1. Évalue le même moteur que le service d'accessibilité pour la cible
             val snapshot = accessDecisionEvaluator.evaluateLiveForPackage(
-                targetPackage = INSTAGRAM_PACKAGE,
+                targetPackage = targetPkg,
                 ignoreViewingWindow = true
             )
 
@@ -194,9 +198,9 @@ class VaultViewModel(
                 }
 
                 is BlockDecision.Allow -> {
-                    // 2. Vérifie qu'Instagram est installé (aucun repli vers un navigateur)
-                    if (!isInstagramInstalled()) {
-                        _events.tryEmit("Ouverture refusée : l'application Instagram n'est pas installée (aucun repli navigateur).")
+                    // 2. Vérifie que l'app cible est installée (aucun repli vers un navigateur)
+                    if (!isAppInstalled(targetPkg)) {
+                        _events.tryEmit("Ouverture refusée : l'application ${targetPlatform.label} n'est pas installée (aucun repli navigateur).")
                         return@launch
                     }
 
@@ -204,7 +208,7 @@ class VaultViewModel(
                     val expiresAt = clock.instant().plusSeconds(VIEWING_WINDOW_SECONDS)
                     gamificationStore.update { state ->
                         state.copy(
-                            viewingWindowPackage = INSTAGRAM_PACKAGE,
+                            viewingWindowPackage = targetPkg,
                             viewingWindowExpiresAtTimestamp = expiresAt.toEpochMilli()
                         )
                     }
@@ -212,24 +216,24 @@ class VaultViewModel(
                     // 4. Incrémente openCount (+1) et passe automatiquement le statut à Consulté (isReviewed = true)
                     savedContentRepository.incrementOpenCountAndMarkReviewed(post.id)
 
-                    // 5. Déclenche l'Intent ACTION_VIEW ciblant exclusivement com.instagram.android
+                    // 5. Déclenche l'Intent ACTION_VIEW ciblant exclusivement l'app (Pair<url, package>)
                     _events.tryEmit("Fenêtre de consultation de 3 min ouverte.")
-                    _openInstagramUrlEvents.tryEmit(post.sourceUrl)
+                    _openUrlEvents.tryEmit(post.sourceUrl to targetPkg)
                 }
             }
         }
     }
 
-    private fun isInstagramInstalled(): Boolean {
+    private fun isAppInstalled(pkg: String): Boolean {
         return runCatching {
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
                 packageManager.getPackageInfo(
-                    INSTAGRAM_PACKAGE,
+                    pkg,
                     PackageManager.PackageInfoFlags.of(0L)
                 )
             } else {
                 @Suppress("DEPRECATION")
-                packageManager.getPackageInfo(INSTAGRAM_PACKAGE, 0)
+                packageManager.getPackageInfo(pkg, 0)
             }
             true
         }.getOrDefault(false)

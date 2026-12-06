@@ -17,8 +17,8 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
-        <!-- 4.8 Visibilité explicite du package Instagram -->
         <package android:name="com.instagram.android" />
+        <package android:name="com.twitter.android" />
     </queries>
 
     <application

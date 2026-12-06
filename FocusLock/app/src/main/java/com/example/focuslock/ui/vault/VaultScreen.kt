@@ -59,15 +59,15 @@ fun VaultScreen(
     }
 
     LaunchedEffect(viewModel) {
-        viewModel.openInstagramUrlEvents.collectLatest { sourceUrl ->
+        viewModel.openUrlEvents.collectLatest { (sourceUrl, targetPkg) ->
             runCatching {
                 val intent = Intent(Intent.ACTION_VIEW, Uri.parse(sourceUrl)).apply {
-                    setPackage(VaultViewModel.INSTAGRAM_PACKAGE)
+                    setPackage(targetPkg)
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
                 context.startActivity(intent)
             }.onFailure {
-                snackbarHostState.showSnackbar("Impossible d'ouvrir Instagram sur cet appareil.")
+                snackbarHostState.showSnackbar("Impossible d'ouvrir l'application cible sur cet appareil.")
             }
         }
     }
@@ -330,6 +330,7 @@ private fun VaultPostCard(
     }
 
     ElevatedCard(onClick = onCardClick) {
+        val targetPlatform = com.example.focuslock.domain.vault.VaultUrlParser.detectPlatform(post.sourceUrl)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -339,6 +340,23 @@ private fun VaultPostCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                // Badge Plateforme (IG ou X)
+                if (targetPlatform != null) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(colors.deepSlate)
+                            .border(1.dp, colors.electricAzureStart, RoundedCornerShape(4.dp))
+                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                    ) {
+                        Text(
+                            text = if (targetPlatform == com.example.focuslock.domain.vault.VaultPlatform.INSTAGRAM) "IG" else "X",
+                            style = typo.monoTag.copy(fontSize = 9.sp),
+                            color = colors.electricAzureStart
+                        )
+                    }
+                }
+
                 // Badge Tag
                 Box(
                     modifier = Modifier
