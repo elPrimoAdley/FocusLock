@@ -178,9 +178,9 @@ fun BlockOverlayContent(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // 2. Anneau de Compte à Rebours (180 x 180 dp) + Temps en Fraunces 38 sp
+                // 2. Anneau de Compte à Rebours (240 x 240 dp) + Temps en Fraunces 46 sp
                 Box(
-                    modifier = Modifier.size(180.dp),
+                    modifier = Modifier.size(240.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     val progress = if (model.totalDurationSeconds > 0 && remainingSeconds > 0) {
@@ -213,11 +213,11 @@ fun BlockOverlayContent(
                     ) {
                         Text(
                             text = if (remainingSeconds > 0) formatTime(remainingSeconds) else "VERROUILLÉ",
-                            style = typo.timerDisplay.copy(fontSize = if (remainingSeconds > 0) 38.sp else 22.sp),
+                            style = typo.timerDisplay.copy(fontSize = if (remainingSeconds > 0) 46.sp else 28.sp),
                             color = colors.ink,
                             textAlign = TextAlign.Center
                         )
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(6.dp))
                         Text(
                             text = model.ruleTitle,
                             style = typo.bodySecondary,

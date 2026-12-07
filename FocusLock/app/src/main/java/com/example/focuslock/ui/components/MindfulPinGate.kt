@@ -119,7 +119,7 @@ fun MindfulPinGateContent(
 
             Box(
                 modifier = Modifier
-                    .size(160.dp)
+                    .size(200.dp)
                     .padding(8.dp),
                 contentAlignment = Alignment.Center
             ) {
