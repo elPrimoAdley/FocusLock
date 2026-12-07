@@ -455,6 +455,25 @@ class QuestsViewModel(
     fun toggleRoutineChecklistItem(item: QuestTask) {
         viewModelScope.launch(Dispatchers.IO) {
             val now = clock.instant()
+            
+            // Si la tâche n'a pas encore été complétée, on applique un cooldown global
+            if (item.completedAt == null) {
+                val lastCompletionMillis = gamificationStore.getSnapshot().lastServiceHeartbeatTimestamp ?: 0L
+                val timeSinceLastAction = now.toEpochMilli() - lastCompletionMillis
+                val cooldownMillis = 120_000L // 2 minutes
+                
+                if (timeSinceLastAction < cooldownMillis) {
+                    val remainingSeconds = (cooldownMillis - timeSinceLastAction) / 1000
+                    _events.tryEmit("Patience, respire... Attends encore $remainingSeconds s avant de valider la suite de ta routine.")
+                    return@launch
+                }
+                
+                // Mettre à jour le dernier horodatage d'action pour déclencher le cooldown
+                gamificationStore.update {
+                    it.copy(lastServiceHeartbeatTimestamp = now.toEpochMilli())
+                }
+            }
+            
             val isDoneToday = item.isCompletedToday(now, clock.zone)
             val newCompletedAt = if (isDoneToday) null else now
             questTaskRepository.updateTaskCompletion(item.id, newCompletedAt)

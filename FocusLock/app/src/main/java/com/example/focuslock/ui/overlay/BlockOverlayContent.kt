@@ -303,6 +303,7 @@ fun BlockOverlayContent(
                                             if (isDone) colors.mintClarityStart else colors.steelLine,
                                             RoundedCornerShape(12.dp)
                                         )
+                                        // La logique de cooldown est désormais implémentée au niveau de BlockEnforcementCoordinator et QuestsViewModel
                                         .clickable { onToggleChecklistItem(item) }
                                         .padding(horizontal = 12.dp, vertical = 10.dp),
                                     verticalAlignment = Alignment.CenterVertically,

@@ -158,6 +158,25 @@ class BlockEnforcementCoordinator(
     fun toggleRoutineChecklistItem(item: QuestTask) {
         scope.launch(Dispatchers.IO) {
             val now = clock.instant()
+            
+            // Si la tâche n'a pas encore été complétée, on applique un cooldown global
+            if (item.completedAt == null) {
+                val lastCompletionMillis = gamificationStore.getSnapshot().lastServiceHeartbeatTimestamp ?: 0L
+                val timeSinceLastAction = now.toEpochMilli() - lastCompletionMillis
+                val cooldownMillis = 120_000L // 2 minutes
+                
+                if (timeSinceLastAction < cooldownMillis) {
+                    val remainingSeconds = (cooldownMillis - timeSinceLastAction) / 1000
+                    Log.d(TAG, "Cooldown actif. Veuillez patienter encore $remainingSeconds secondes.")
+                    return@launch
+                }
+                
+                // Mettre à jour le dernier horodatage d'action pour déclencher le cooldown
+                gamificationStore.update {
+                    it.copy(lastServiceHeartbeatTimestamp = now.toEpochMilli())
+                }
+            }
+            
             val doneToday = item.isCompletedToday(now, clock.zone)
             val newInstant = if (doneToday) null else now
             questTaskRepository.updateTaskCompletion(item.id, newInstant)
