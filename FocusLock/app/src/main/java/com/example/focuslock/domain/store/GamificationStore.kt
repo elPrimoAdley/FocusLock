@@ -38,6 +38,7 @@ data class GamificationState(
     val blockUninstallAndSettings: Boolean = true,
     val secureAfterRestart: Boolean = true,
     val lastServiceHeartbeatTimestamp: Long? = null,
+    val lastRoutineChecklistCompletionTimestamp: Long? = null,
     val defaultCustomBlockMessage: String = "C'est ton temps d'étude. Une minute ici est une minute que tu ne récupéreras pas."
 ) {
     val isPinConfigured: Boolean

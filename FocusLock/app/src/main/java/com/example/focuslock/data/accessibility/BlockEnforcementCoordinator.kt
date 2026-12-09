@@ -32,6 +32,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.time.Clock
 import java.time.Duration
@@ -60,7 +62,10 @@ class BlockEnforcementCoordinator(
         private const val TAG = "BlockCoordinator"
         private const val DEDUP_WINDOW_MILLIS = 2_000L
         private const val OVERDUE_THROTTLE_MILLIS = 30_000L
+        private const val ROUTINE_STEP_COOLDOWN_MILLIS = 120_000L // 2 minutes
     }
+    
+    private val routineToggleMutex = Mutex()
 
     private val rulesState: StateFlow<List<BlockRule>> = ruleRepository
         .observeEnabledRules()
@@ -157,29 +162,33 @@ class BlockEnforcementCoordinator(
 
     fun toggleRoutineChecklistItem(item: QuestTask) {
         scope.launch(Dispatchers.IO) {
-            val now = clock.instant()
-            
-            // Si la tâche n'a pas encore été complétée, on applique un cooldown global
-            if (item.completedAt == null) {
-                val lastCompletionMillis = gamificationStore.getSnapshot().lastServiceHeartbeatTimestamp ?: 0L
-                val timeSinceLastAction = now.toEpochMilli() - lastCompletionMillis
-                val cooldownMillis = 120_000L // 2 minutes
-                
-                if (timeSinceLastAction < cooldownMillis) {
-                    val remainingSeconds = (cooldownMillis - timeSinceLastAction) / 1000
-                    Log.d(TAG, "Cooldown actif. Veuillez patienter encore $remainingSeconds secondes.")
-                    return@launch
+            routineToggleMutex.withLock {
+                val now = clock.instant()
+                val nowMillis = now.toEpochMilli()
+                val doneToday = item.isCompletedToday(now, clock.zone)
+
+                // On applique le cooldown uniquement quand on coche une tâche pas encore faite aujourd'hui
+                if (!doneToday) {
+                    val lastCompletionMillis =
+                        gamificationStore.getSnapshot().lastRoutineChecklistCompletionTimestamp ?: 0L
+                    val timeSinceLastAction = nowMillis - lastCompletionMillis
+
+                    if (timeSinceLastAction in 0 until ROUTINE_STEP_COOLDOWN_MILLIS) {
+                        val remainingSeconds =
+                            ((ROUTINE_STEP_COOLDOWN_MILLIS - timeSinceLastAction) + 999L) / 1000L
+                        Log.d(TAG, "Cooldown actif : encore ${remainingSeconds}s.")
+                        return@withLock
+                    }
+
+                    // Enregistre le timestamp dédié avant de valider la tâche
+                    gamificationStore.update {
+                        it.copy(lastRoutineChecklistCompletionTimestamp = nowMillis)
+                    }
                 }
-                
-                // Mettre à jour le dernier horodatage d'action pour déclencher le cooldown
-                gamificationStore.update {
-                    it.copy(lastServiceHeartbeatTimestamp = now.toEpochMilli())
-                }
+
+                val newInstant = if (doneToday) null else now
+                questTaskRepository.updateTaskCompletion(item.id, newInstant)
             }
-            
-            val doneToday = item.isCompletedToday(now, clock.zone)
-            val newInstant = if (doneToday) null else now
-            questTaskRepository.updateTaskCompletion(item.id, newInstant)
         }
     }
 
@@ -355,6 +364,20 @@ class BlockEnforcementCoordinator(
             else -> matchedRule?.title ?: matchedSession?.label ?: decision.message ?: "Règle Active"
         }
 
+        val latestChecklistCompletionMillis = checklist
+            .mapNotNull { it.completedAt }
+            .filter { !it.isBefore(startOfDayInstant) }
+            .maxOfOrNull { it.toEpochMilli() }
+
+        val lastRoutineActionMillis = listOfNotNull(
+            gamificationState.value.lastRoutineChecklistCompletionTimestamp,
+            latestChecklistCompletionMillis
+        ).maxOrNull()
+
+        val routineCooldownUntilMillis = lastRoutineActionMillis
+            ?.let { it + ROUTINE_STEP_COOLDOWN_MILLIS }
+            ?.takeIf { it > clock.millis() }
+
         val uiModel = OverlayUiModel(
             blockedPackageName = pkgName,
             appDisplayName = resolveAppLabel(pkgName),
@@ -368,7 +391,8 @@ class BlockEnforcementCoordinator(
             todayAttempts = todayCount,
             totalAttempts = totalCount,
             routineChecklist = checklist,
-            startOfToday = startOfDayInstant
+            startOfToday = startOfDayInstant,
+            routineCooldownUntilMillis = routineCooldownUntilMillis
         )
 
         _overlayState.value = uiModel

@@ -51,7 +51,8 @@ data class OverlayUiModel(
     val todayAttempts: Int = 1,
     val totalAttempts: Int = 1,
     val routineChecklist: List<QuestTask> = emptyList(),
-    val startOfToday: Instant = Instant.EPOCH
+    val startOfToday: Instant = Instant.EPOCH,
+    val routineCooldownUntilMillis: Long? = null
 )
 
 @Composable
