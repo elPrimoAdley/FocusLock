@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -291,9 +292,37 @@ fun BlockOverlayContent(
                         }
                         Spacer(modifier = Modifier.height(10.dp))
 
+                        var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
+                        val remainingSeconds = remember(model.routineCooldownUntilMillis, nowMillis) {
+                            val until = model.routineCooldownUntilMillis ?: return@remember 0L
+                            val diff = until - nowMillis
+                            if (diff > 0L) (diff + 999L) / 1000L else 0L
+                        }
+
+                        LaunchedEffect(model.routineCooldownUntilMillis) {
+                            val until = model.routineCooldownUntilMillis ?: return@LaunchedEffect
+                            while (System.currentTimeMillis() < until) {
+                                nowMillis = System.currentTimeMillis()
+                                delay(500L)
+                            }
+                            nowMillis = System.currentTimeMillis()
+                        }
+
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (remainingSeconds > 0L) {
+                                val mins = remainingSeconds / 60
+                                val secs = remainingSeconds % 60
+                                Text(
+                                    text = "⏳ Prochaine étape débloquée dans %d:%02d".format(mins, secs),
+                                    color = colors.mintClarityStart,
+                                    style = androidx.compose.material3.MaterialTheme.typography.labelMedium
+                                )
+                            }
+
                             model.routineChecklist.forEach { item ->
                                 val isDone = item.completedAt != null && !item.completedAt.isBefore(model.startOfToday)
+                                val isLockedByCooldown = !isDone && remainingSeconds > 0L
+
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -304,8 +333,10 @@ fun BlockOverlayContent(
                                             if (isDone) colors.mintClarityStart else colors.steelLine,
                                             RoundedCornerShape(12.dp)
                                         )
-                                        // La logique de cooldown est désormais implémentée au niveau de BlockEnforcementCoordinator et QuestsViewModel
-                                        .clickable { onToggleChecklistItem(item) }
+                                        .then(
+                                            if (isLockedByCooldown) Modifier.alpha(0.5f)
+                                            else Modifier.clickable { onToggleChecklistItem(item) }
+                                        )
                                         .padding(horizontal = 12.dp, vertical = 10.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(12.dp)

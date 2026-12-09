@@ -42,6 +42,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -452,31 +453,37 @@ class QuestsViewModel(
 
     // ==================== 3.14 ROUTINES RÉCURRENTES ====================
 
+    private val routineToggleMutex = kotlinx.coroutines.sync.Mutex()
+
     fun toggleRoutineChecklistItem(item: QuestTask) {
         viewModelScope.launch(Dispatchers.IO) {
-            val now = clock.instant()
-            
-            // Si la tâche n'a pas encore été complétée, on applique un cooldown global
-            if (item.completedAt == null) {
-                val lastCompletionMillis = gamificationStore.getSnapshot().lastServiceHeartbeatTimestamp ?: 0L
-                val timeSinceLastAction = now.toEpochMilli() - lastCompletionMillis
-                val cooldownMillis = 120_000L // 2 minutes
-                
-                if (timeSinceLastAction < cooldownMillis) {
-                    val remainingSeconds = (cooldownMillis - timeSinceLastAction) / 1000
-                    _events.tryEmit("Patience, respire... Attends encore $remainingSeconds s avant de valider la suite de ta routine.")
-                    return@launch
+            routineToggleMutex.withLock {
+                val now = clock.instant()
+                val nowMillis = now.toEpochMilli()
+                val isDoneToday = item.isCompletedToday(now, clock.zone)
+
+                if (!isDoneToday) {
+                    val lastCompletionMillis =
+                        gamificationStore.getSnapshot().lastRoutineChecklistCompletionTimestamp ?: 0L
+                    val timeSinceLastAction = nowMillis - lastCompletionMillis
+                    val cooldownMillis = 120_000L // 2 minutes
+
+                    if (timeSinceLastAction in 0 until cooldownMillis) {
+                        val remainingSeconds = ((cooldownMillis - timeSinceLastAction) + 999L) / 1000L
+                        _events.tryEmit(
+                            "Patience, respire... Attends encore ${remainingSeconds}s avant de valider la suite de ta routine."
+                        )
+                        return@withLock
+                    }
+
+                    gamificationStore.update {
+                        it.copy(lastRoutineChecklistCompletionTimestamp = nowMillis)
+                    }
                 }
-                
-                // Mettre à jour le dernier horodatage d'action pour déclencher le cooldown
-                gamificationStore.update {
-                    it.copy(lastServiceHeartbeatTimestamp = now.toEpochMilli())
-                }
+
+                val newCompletedAt = if (isDoneToday) null else now
+                questTaskRepository.updateTaskCompletion(item.id, newCompletedAt)
             }
-            
-            val isDoneToday = item.isCompletedToday(now, clock.zone)
-            val newCompletedAt = if (isDoneToday) null else now
-            questTaskRepository.updateTaskCompletion(item.id, newCompletedAt)
         }
     }
 
