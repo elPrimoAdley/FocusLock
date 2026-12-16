@@ -22,7 +22,7 @@ data class SelectableAppInfo(
     val isAlwaysWhitelisted: Boolean = false
 )
 
-class InstalledAppsLoader(private val context: Context) {
+class InstalledAppsLoader(val context: Context) {
 
     private val iconCache = object : LruCache<String, ImageBitmap>(160) {}
 

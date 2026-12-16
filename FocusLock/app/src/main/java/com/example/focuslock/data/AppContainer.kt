@@ -124,4 +124,13 @@ class AppContainer(val appContext: Context) {
     val notificationManager: com.example.focuslock.engine.notifications.FocusNotificationManager by lazy {
         com.example.focuslock.engine.notifications.FocusNotificationManager(appContext).also { it.createChannels() }
     }
+
+    val alarmScheduler: com.example.focuslock.data.notifications.FocusAlarmScheduler by lazy {
+        com.example.focuslock.data.notifications.FocusAlarmScheduler(
+            context = appContext,
+            ruleRepository = ruleRepository,
+            questTaskRepository = questTaskRepository,
+            focusSessionRepository = focusSessionRepository
+        )
+    }
 }

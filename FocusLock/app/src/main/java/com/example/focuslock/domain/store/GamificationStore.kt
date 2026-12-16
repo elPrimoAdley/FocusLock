@@ -39,6 +39,12 @@ data class GamificationState(
     val secureAfterRestart: Boolean = true,
     val lastServiceHeartbeatTimestamp: Long? = null,
     val lastRoutineChecklistCompletionTimestamp: Long? = null,
+    // Phase 6 : Notifications
+    val notifSessionsEnabled: Boolean = true,
+    val notifDeadlinesEnabled: Boolean = true,
+    val notifRoutinesAndQuotasEnabled: Boolean = true,
+    val notifRewardsEnabled: Boolean = true,
+    val quotaWarningNotifiedKeys: Set<String> = emptySet(),
     val defaultCustomBlockMessage: String = "C'est ton temps d'étude. Une minute ici est une minute que tu ne récupéreras pas."
 ) {
     val isPinConfigured: Boolean

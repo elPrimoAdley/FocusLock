@@ -352,6 +352,8 @@ class QuestsViewModel(
 
             viewModelScope.launch(Dispatchers.IO) {
                 questTaskRepository.upsertTask(newTask)
+                val container = (appsLoader.context.applicationContext as com.example.focuslock.FocusLockApplication).container
+                container.alarmScheduler.scheduleTaskDeadlines(newTask, clock.instant())
                 gamificationCoordinator.applyOverdue(clock.instant())
                 _events.tryEmit("Quête « $cleanTitle » engagée (${priority.label} +${priority.xpReward} XP).")
             }
@@ -392,6 +394,10 @@ class QuestsViewModel(
     private fun persistTaskUpdate(task: QuestTask, feedback: String) {
         viewModelScope.launch(Dispatchers.IO) {
             questTaskRepository.upsertTask(task)
+            
+            val container = (appsLoader.context.applicationContext as com.example.focuslock.FocusLockApplication).container
+            container.alarmScheduler.scheduleTaskDeadlines(task, clock.instant())
+            
             gamificationCoordinator.applyOverdue(clock.instant())
             _events.tryEmit(feedback)
         }
@@ -428,6 +434,8 @@ class QuestsViewModel(
         when (val permission = EditGuard.checkTaskDeletion(task)) {
             is EditPermission.Allowed -> {
                 viewModelScope.launch(Dispatchers.IO) {
+                    val container = (appsLoader.context.applicationContext as com.example.focuslock.FocusLockApplication).container
+                    container.alarmScheduler.cancelTaskDeadlines(task.id)
                     questTaskRepository.deleteTaskById(task.id)
                     _events.tryEmit("Tâche « ${task.title} » supprimée.")
                 }

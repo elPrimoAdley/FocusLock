@@ -190,6 +190,12 @@ class RulesViewModel(
             is EditPermission.Allowed -> {
                 viewModelScope.launch(Dispatchers.IO) {
                     ruleRepository.setRuleEnabled(rule.id, enabled)
+                    val container = (appsLoader.context.applicationContext as com.example.focuslock.FocusLockApplication).container
+                    if (enabled) {
+                        container.alarmScheduler.scheduleRuleEvents(rule, clock.instant(), clock.zone)
+                    } else {
+                        container.alarmScheduler.cancelRuleEvents(rule.id)
+                    }
                     _events.tryEmit("Règle « ${rule.title} » activée immédiatement.")
                 }
             }
@@ -263,6 +269,8 @@ class RulesViewModel(
         when (val perm = EditGuard.checkRuleDeletion(rule)) {
             is EditPermission.Allowed -> {
                 viewModelScope.launch(Dispatchers.IO) {
+                    val container = (appsLoader.context.applicationContext as com.example.focuslock.FocusLockApplication).container
+                    container.alarmScheduler.cancelRuleEvents(rule.id)
                     ruleRepository.deleteRuleById(rule.id)
                     _events.tryEmit("Règle « ${rule.title} » supprimée.")
                 }
@@ -289,6 +297,8 @@ class RulesViewModel(
     private fun persistRule(rule: BlockRule, message: String) {
         viewModelScope.launch(Dispatchers.IO) {
             ruleRepository.upsertRule(rule)
+            val container = (appsLoader.context.applicationContext as com.example.focuslock.FocusLockApplication).container
+            container.alarmScheduler.scheduleRuleEvents(rule, clock.instant(), clock.zone)
             _events.tryEmit(message)
         }
     }

@@ -266,6 +266,20 @@ class HubViewModel(
             )
 
             focusSessionRepository.upsertSession(session)
+            
+            // Phase 6 : Notification persistante & Alarme de fin de session
+            val container = (appsLoader.context.applicationContext as com.example.focuslock.FocusLockApplication).container
+            container.alarmScheduler.scheduleFocusSessionEnd(session)
+            if (gamificationStore.getSnapshot().notifSessionsEnabled) {
+                container.notificationManager.sendNotification(
+                    notificationId = session.id.hashCode(),
+                    channelId = com.example.focuslock.engine.notifications.FocusNotificationManager.CHANNEL_SESSIONS,
+                    title = "Mode Strict Actif",
+                    message = "Session « $cleanLabel » en cours pour $clampedDuration min.",
+                    ongoing = true
+                )
+            }
+            
             _events.tryEmit("Contrat « $cleanLabel » verrouillé pour $clampedDuration min.")
             onStarted()
         }

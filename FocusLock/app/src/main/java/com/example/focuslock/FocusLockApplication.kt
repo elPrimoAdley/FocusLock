@@ -10,5 +10,6 @@ class FocusLockApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(applicationContext)
+        container.notificationManager.createChannels()
     }
 }

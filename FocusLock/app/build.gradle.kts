@@ -13,8 +13,8 @@ android {
         applicationId = "com.example.focuslock"
         minSdk = 34
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.2.0-phase2"
+        versionCode = 2
+        versionName = "0.3.0-notifications"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

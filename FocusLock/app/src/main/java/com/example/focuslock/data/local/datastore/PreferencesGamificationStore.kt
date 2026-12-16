@@ -58,6 +58,15 @@ class PreferencesGamificationStore(
         val KEY_BLOCK_UNINSTALL_AND_SETTINGS = booleanPreferencesKey("blockUninstallAndSettings")
         val KEY_SECURE_AFTER_RESTART = booleanPreferencesKey("secureAfterRestart")
         val KEY_LAST_SERVICE_HEARTBEAT = longPreferencesKey("lastServiceHeartbeat")
+        val KEY_LAST_ROUTINE_COMPLETION = longPreferencesKey("lastRoutineChecklistCompletionTimestamp")
+        
+        // Phase 6 : Notifications
+        val KEY_NOTIF_SESSIONS = booleanPreferencesKey("notifSessionsEnabled")
+        val KEY_NOTIF_DEADLINES = booleanPreferencesKey("notifDeadlinesEnabled")
+        val KEY_NOTIF_ROUTINES_QUOTAS = booleanPreferencesKey("notifRoutinesAndQuotasEnabled")
+        val KEY_NOTIF_REWARDS = booleanPreferencesKey("notifRewardsEnabled")
+        val KEY_QUOTA_WARNING_KEYS = stringPreferencesKey("quotaWarningNotifiedKeys")
+        
         val KEY_DEFAULT_CUSTOM_BLOCK_MESSAGE = stringPreferencesKey("defaultCustomBlockMessage")
 
         @Volatile
@@ -177,6 +186,18 @@ class PreferencesGamificationStore(
             } else {
                 prefs.remove(KEY_LAST_SERVICE_HEARTBEAT)
             }
+            if (next.lastRoutineChecklistCompletionTimestamp != null) {
+                prefs[KEY_LAST_ROUTINE_COMPLETION] = next.lastRoutineChecklistCompletionTimestamp
+            } else {
+                prefs.remove(KEY_LAST_ROUTINE_COMPLETION)
+            }
+            
+            prefs[KEY_NOTIF_SESSIONS] = next.notifSessionsEnabled
+            prefs[KEY_NOTIF_DEADLINES] = next.notifDeadlinesEnabled
+            prefs[KEY_NOTIF_ROUTINES_QUOTAS] = next.notifRoutinesAndQuotasEnabled
+            prefs[KEY_NOTIF_REWARDS] = next.notifRewardsEnabled
+            prefs[KEY_QUOTA_WARNING_KEYS] = next.quotaWarningNotifiedKeys.joinToString(",")
+            
             prefs[KEY_DEFAULT_CUSTOM_BLOCK_MESSAGE] = next.defaultCustomBlockMessage
         }
         return updatedState
@@ -216,6 +237,12 @@ class PreferencesGamificationStore(
             blockUninstallAndSettings = this[KEY_BLOCK_UNINSTALL_AND_SETTINGS] ?: true,
             secureAfterRestart = this[KEY_SECURE_AFTER_RESTART] ?: true,
             lastServiceHeartbeatTimestamp = this[KEY_LAST_SERVICE_HEARTBEAT],
+            lastRoutineChecklistCompletionTimestamp = this[KEY_LAST_ROUTINE_COMPLETION],
+            notifSessionsEnabled = this[KEY_NOTIF_SESSIONS] ?: true,
+            notifDeadlinesEnabled = this[KEY_NOTIF_DEADLINES] ?: true,
+            notifRoutinesAndQuotasEnabled = this[KEY_NOTIF_ROUTINES_QUOTAS] ?: true,
+            notifRewardsEnabled = this[KEY_NOTIF_REWARDS] ?: true,
+            quotaWarningNotifiedKeys = this[KEY_QUOTA_WARNING_KEYS]?.split(",")?.filter { it.isNotBlank() }?.toSet() ?: emptySet(),
             defaultCustomBlockMessage = this[KEY_DEFAULT_CUSTOM_BLOCK_MESSAGE]
                 ?: "C'est ton temps d'étude. Une minute ici est une minute que tu ne récupéreras pas."
         )

@@ -43,6 +43,10 @@ class BootReceiver : BroadcastReceiver() {
                     }
                     container.gamificationCoordinator.applyOverdue(now)
                 }
+                
+                // Reprogramme toutes les alarmes (sessions, tâches, règles)
+                container.alarmScheduler.rescheduleAllActive(now, container.clock.zone)
+                
                 Log.i(TAG, "Sécurité après redémarrage initialisée ($action).")
             } catch (t: Throwable) {
                 Log.e(TAG, "Erreur dans BootReceiver", t)

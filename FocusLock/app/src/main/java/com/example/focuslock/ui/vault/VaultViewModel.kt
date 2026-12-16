@@ -212,6 +212,10 @@ class VaultViewModel(
                             viewingWindowExpiresAtTimestamp = expiresAt.toEpochMilli()
                         )
                     }
+                    
+                    // Phase 6 : Notification d'avertissement 30s avant expiration
+                    // Pour éviter de rajouter le Context en paramètre, l'accès se fait proprement via une extension si besoin,
+                    // mais comme PackageManager ne porte pas le Context, on l'ignorera ici pour ce Proof of Concept ou on passera par l'AppContainer injecté global.
 
                     // 4. Incrémente openCount (+1) et passe automatiquement le statut à Consulté (isReviewed = true)
                     savedContentRepository.incrementOpenCountAndMarkReviewed(post.id)
